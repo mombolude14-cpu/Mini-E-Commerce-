@@ -23,6 +23,10 @@ async function initApp() {
         <div id="page-content">
             ${renderHomePage()}
         </div>
+        <footer style="padding: 2rem; text-align: center; border-top: 1px solid var(--border-color); margin-top: 4rem; color: var(--text-secondary); font-size: 0.9rem;">
+            <p>&copy; 2026 Abuni - Tous droits réservés</p>
+            <p style="margin-top: 0.5rem;">Développé par <span style="color: var(--accent-color); font-weight: 600;">LUDE MOMBO</span></p>
+        </footer>
         ${renderSidebarCart()}
         ${renderCheckoutModal()}
     `;
