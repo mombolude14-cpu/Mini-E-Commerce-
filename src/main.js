@@ -9,6 +9,7 @@ import { renderOrdersPage } from './pages/Orders.js';
 import { renderCheckoutModal } from './components/Checkout.js';
 import { productStore } from './store/productStore.js';
 import { cartStore } from './store/cartStore.js';
+import { userStore } from './store/userStore.js';
 import { showNotification } from './utils/notificationUtils.js';
 
 let currentPage = 'home';
@@ -19,13 +20,13 @@ async function initApp() {
     
     // 1. Render layout
     app.innerHTML = `
-        ${renderNavbar()}
+        <div id="navbar-container">${renderNavbar(userStore.user)}</div>
         <div id="page-content">
             ${renderHomePage()}
         </div>
         <footer style="padding: 2rem; text-align: center; border-top: 1px solid var(--border-color); margin-top: 4rem; color: var(--text-secondary); font-size: 0.9rem;">
             <p>&copy; 2026 Abuni - Tous droits réservés</p>
-            <p style="margin-top: 0.5rem;">Développé par <span style="color: var(--accent-color); font-weight: 600;">LUDE MOMBO</span></p>
+            <p style="margin-top: 0.5rem;">Développé par <span style="color: var(--accent-primary); font-weight: 600;">LUDE MOMBO</span></p>
         </footer>
         ${renderSidebarCart()}
         ${renderCheckoutModal()}
@@ -47,6 +48,14 @@ async function initApp() {
             renderProductList(products);
         } else if (currentPage === 'new') {
             renderProductList(products.slice(0, 3)); // Only show top 3 for New
+        }
+    });
+
+    userStore.subscribe((user) => {
+        const navContainer = document.getElementById('navbar-container');
+        if (navContainer) {
+            navContainer.innerHTML = renderNavbar(user);
+            setupEventListeners(); // Re-attach listeners for dynamic navbar
         }
     });
 
@@ -79,31 +88,186 @@ function navigateTo(page) {
         content.innerHTML = renderHomePage("Nouveautés");
         renderProductList(productStore.products.slice(0, 3)); // Show only first 3
     } else if (page === 'brands') {
-        content.innerHTML = renderBrandsPage();
+        content.innerHTML = renderBrandsPage(productStore.products);
     } else if (page === 'orders') {
         content.innerHTML = renderOrdersPage();
     } else if (page === 'profile') {
         content.innerHTML = renderProfilePage();
+        
+        // Setup Profile Handlers
+        setTimeout(() => {
+            const profileForm = document.getElementById('profile-form');
+            const passwordForm = document.getElementById('password-form');
+            const avatarUpload = document.getElementById('avatar-upload');
+            const avatarDisplay = document.getElementById('profile-avatar-display');
+
+            if (avatarUpload) {
+                avatarUpload.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                            const avatarData = event.target.result;
+                            userStore.updateProfile({ avatar: avatarData });
+                            avatarDisplay.innerHTML = `<img src="${avatarData}" style="width: 100%; height: 100%; object-fit: cover;">`;
+                            showNotification('Photo de profil mise à jour !');
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+
+            if (profileForm) {
+                profileForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const name = document.getElementById('user-name').value;
+                    const email = document.getElementById('user-email').value;
+                    const phone = document.getElementById('user-phone').value;
+                    const role = document.getElementById('user-role').value;
+
+                    userStore.updateProfile({ name, email, phone, role });
+                    showNotification('Profil mis à jour avec succès !');
+                });
+            }
+
+            if (passwordForm) {
+                passwordForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const oldPass = document.getElementById('old-pass').value;
+                    const newPass = document.getElementById('new-pass').value;
+
+                    if (oldPass === userStore.user.password) {
+                        userStore.updatePassword(newPass);
+                        showNotification('Mot de passe changé !', 'success');
+                        passwordForm.reset();
+                    } else {
+                        showNotification('Ancien mot de passe incorrect', 'error');
+                    }
+                });
+            }
+
+            const paymentMethodsForm = document.getElementById('payment-methods-form');
+            if (paymentMethodsForm) {
+                paymentMethodsForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const momoNumber = document.getElementById('user-momo').value;
+                    const airtelNumber = document.getElementById('user-airtel').value;
+                    const bankAccount = document.getElementById('user-bank').value;
+
+                    userStore.updateProfile({ momoNumber, airtelNumber, bankAccount });
+                    showNotification('Modes de paiement mis à jour !');
+                });
+            }
+        }, 100);
     } else if (page === 'about') {
         content.innerHTML = renderAboutPage();
     } else if (page === 'admin') {
-        content.innerHTML = renderAdminPage();
+        content.innerHTML = renderAdminPage(productStore.products);
         
-        // Setup Admin Form listener
+        // Setup Admin Handlers
         setTimeout(() => {
             const form = document.getElementById('add-product-form');
-            if (form) {
-                form.addEventListener('submit', (e) => {
-                    e.preventDefault();
-                    const name = document.getElementById('prod-name').value;
-                    const price = parseFloat(document.getElementById('prod-price').value);
-                    const image = document.getElementById('prod-image').value;
-                    const description = document.getElementById('prod-desc').value;
+            const fileInput = document.getElementById('prod-image-file');
+            const imageDataInput = document.getElementById('prod-image-data');
+            const fileNameDisplay = document.getElementById('file-name-display');
+            const previewContainer = document.getElementById('image-preview-container');
+            const previewImage = document.getElementById('image-preview');
+            const cancelEditBtn = document.getElementById('cancel-edit-btn');
+            const formTitle = document.getElementById('admin-form-title');
+            const submitBtn = document.getElementById('submit-product-btn');
 
-                    productStore.addProduct({ name, price, image, description });
+            if (!form) return;
+
+            // Handle Image Upload
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    fileNameDisplay.textContent = file.name;
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        imageDataInput.value = event.target.result;
+                        previewImage.src = event.target.result;
+                        previewContainer.style.display = 'block';
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Handle Form Submit (Add/Update)
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('prod-id').value;
+                const name = document.getElementById('prod-name').value;
+                const brand = document.getElementById('prod-brand').value;
+                const price = parseFloat(document.getElementById('prod-price').value);
+                const image = imageDataInput.value || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500';
+                const description = document.getElementById('prod-desc').value;
+
+                if (id) {
+                    productStore.updateProduct(id, { name, brand, price, image, description });
+                    showNotification('Produit mis à jour !');
+                } else {
+                    productStore.addProduct({ name, brand, price, image, description });
                     showNotification('Produit ajouté avec succès !');
-                    navigateTo('home');
-                });
+                }
+                
+                resetAdminForm();
+                navigateTo('admin'); // Refresh list
+            });
+
+            // Handle Edit/Delete Button Clicks
+            const adminProductList = document.getElementById('admin-product-list');
+            adminProductList.addEventListener('click', (e) => {
+                const editBtn = e.target.closest('.edit-product-btn');
+                const deleteBtn = e.target.closest('.delete-product-btn');
+
+                if (editBtn) {
+                    const id = editBtn.dataset.id;
+                    const product = productStore.getProductById(id);
+                    if (product) {
+                        fillFormForEdit(product);
+                    }
+                }
+
+                if (deleteBtn) {
+                    const id = deleteBtn.dataset.id;
+                    if (confirm('Voulez-vous vraiment supprimer ce produit ?')) {
+                        productStore.deleteProduct(id);
+                        showNotification('Produit supprimé', 'info');
+                        navigateTo('admin'); // Refresh list
+                    }
+                }
+            });
+
+            cancelEditBtn.addEventListener('click', resetAdminForm);
+
+            function fillFormForEdit(product) {
+                document.getElementById('prod-id').value = product.id;
+                document.getElementById('prod-name').value = product.name;
+                document.getElementById('prod-brand').value = product.brand || '';
+                document.getElementById('prod-price').value = product.price;
+                document.getElementById('prod-desc').value = product.description;
+                imageDataInput.value = product.image;
+                
+                previewImage.src = product.image;
+                previewContainer.style.display = 'block';
+                fileNameDisplay.textContent = "Image actuelle conservée";
+                
+                formTitle.textContent = "Modifier le Produit";
+                submitBtn.textContent = "Mettre à jour le produit";
+                cancelEditBtn.style.display = 'block';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            function resetAdminForm() {
+                form.reset();
+                document.getElementById('prod-id').value = '';
+                imageDataInput.value = '';
+                previewContainer.style.display = 'none';
+                fileNameDisplay.textContent = "Choisir une image ou glisser-déposer";
+                formTitle.textContent = "Ajouter un Produit";
+                submitBtn.textContent = "Enregistrer le produit";
+                cancelEditBtn.style.display = 'none';
             }
         }, 100);
     }
@@ -247,10 +411,43 @@ function setupEventListeners() {
                     overlay.style.display = 'block';
                     setTimeout(() => overlay.classList.add('active'), 10);
                     modal.style.display = 'block';
+
+                    // Pre-fill numbers from profile
+                    const momoInput = document.getElementById('checkout-momo-number');
+                    const airtelInput = document.getElementById('checkout-airtel-number');
+                    if (momoInput) momoInput.value = userStore.user.momoNumber || '';
+                    if (airtelInput) airtelInput.value = userStore.user.airtelNumber || '';
                 }
             } else {
                 showNotification('Fonctionnalité bientôt disponible', 'info');
             }
+            return;
+        }
+
+        // Checkout Payment Tabs
+        const paymentTab = e.target.closest('.payment-tab');
+        if (paymentTab) {
+            const method = paymentTab.dataset.method;
+            const tabs = document.querySelectorAll('.payment-tab');
+            const cardFields = document.getElementById('card-fields');
+            const momoFields = document.getElementById('momo-fields');
+            const airtelFields = document.getElementById('airtel-fields');
+
+            tabs.forEach(t => {
+                t.classList.remove('active');
+                t.style.border = '1px solid var(--border-color)';
+                t.style.background = 'var(--bg-main)';
+                t.style.color = 'var(--text-secondary)';
+            });
+
+            paymentTab.classList.add('active');
+            paymentTab.style.border = '1px solid var(--accent-primary)';
+            paymentTab.style.background = 'rgba(59, 130, 246, 0.1)';
+            paymentTab.style.color = 'var(--text-main)';
+
+            cardFields.style.display = method === 'card' ? 'block' : 'none';
+            momoFields.style.display = method === 'momo' ? 'block' : 'none';
+            airtelFields.style.display = method === 'airtel' ? 'block' : 'none';
             return;
         }
 

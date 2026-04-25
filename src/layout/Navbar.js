@@ -1,4 +1,8 @@
-export function renderNavbar() {
+export function renderNavbar(user = { role: 'user' }) {
+    const isAdmin = user.role === 'admin';
+    const adminLink = isAdmin ? `<li><a href="#" class="nav-link" data-page="admin" style="color: var(--accent-primary);">+ Ajouter Produit</a></li>` : '';
+    const mobileAdminLink = isAdmin ? `<a href="#" class="nav-link" data-page="admin" style="color: var(--accent-primary);">+ Ajouter Produit</a>` : '';
+
     return `
         <nav class="navbar">
             <div class="container flex justify-between items-center">
@@ -9,7 +13,7 @@ export function renderNavbar() {
                     <li><a href="#" class="nav-link" data-page="brands">Marques</a></li>
                     <li><a href="#" class="nav-link" data-page="orders">Commandes</a></li>
                     <li><a href="#" class="nav-link" data-page="about">À propos</a></li>
-                    <li><a href="#" class="nav-link" data-page="admin" style="color: var(--accent-primary);">+ Ajouter Produit</a></li>
+                    ${adminLink}
                 </ul>
 
                 <div class="mobile-menu" id="mobile-menu">
@@ -18,7 +22,7 @@ export function renderNavbar() {
                     <a href="#" class="nav-link" data-page="brands">Marques</a>
                     <a href="#" class="nav-link" data-page="orders">Commandes</a>
                     <a href="#" class="nav-link" data-page="about">À propos</a>
-                    <a href="#" class="nav-link" data-page="admin" style="color: var(--accent-primary);">+ Ajouter Produit</a>
+                    ${mobileAdminLink}
                 </div>
 
                 <div class="nav-icons">

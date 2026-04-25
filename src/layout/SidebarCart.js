@@ -16,19 +16,19 @@ export function renderSidebarCart() {
             <div class="cart-footer">
                 <div class="summary-row">
                     <span>Sous-total</span>
-                    <span id="cart-subtotal">0,00 €</span>
+                    <span id="cart-subtotal">0 FCFA</span>
                 </div>
                 <div class="summary-row">
                     <span>Taxes (8%)</span>
-                    <span id="cart-tax">0,00 €</span>
+                    <span id="cart-tax">0 FCFA</span>
                 </div>
                 <div class="summary-row">
                     <span>Livraison</span>
-                    <span id="cart-shipping">0,00 €</span>
+                    <span id="cart-shipping">0 FCFA</span>
                 </div>
                 <div class="summary-total">
                     <span>Total</span>
-                    <span id="cart-total">0,00 €</span>
+                    <span id="cart-total">0 FCFA</span>
                 </div>
                 <button class="btn btn-primary checkout-btn nav-action">Passer la commande</button>
             </div>

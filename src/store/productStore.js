@@ -19,14 +19,14 @@ class ProductStore {
 
     async loadProducts() {
         try {
-        const stored = localStorage.getItem('abuni_products');
-        if (stored) {
-            this.products = JSON.parse(stored);
-        } else {
-            // Fallback to fetch / dataService
-            this.products = await fetchProducts();
-            this.saveToStorage();
-        }
+            const stored = localStorage.getItem('abuni_products');
+            if (stored) {
+                this.products = JSON.parse(stored);
+            } else {
+                // Fallback to fetch / dataService
+                this.products = await fetchProducts();
+                this.saveToStorage();
+            }
             this.notify();
             return this.products;
         } catch (error) {
@@ -47,6 +47,20 @@ class ProductStore {
             ...product
         };
         this.products.unshift(newProduct); // Add to beginning
+        this.saveToStorage();
+        this.notify();
+    }
+
+    updateProduct(id, updatedData) {
+        this.products = this.products.map(p =>
+            p.id === id ? { ...p, ...updatedData } : p
+        );
+        this.saveToStorage();
+        this.notify();
+    }
+
+    deleteProduct(id) {
+        this.products = this.products.filter(p => p.id !== id);
         this.saveToStorage();
         this.notify();
     }

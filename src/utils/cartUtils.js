@@ -22,8 +22,9 @@ export function calculateCartTotals(cartItems) {
 }
 
 export function formatCurrency(amount) {
-    return new Intl.NumberFormat('fr-FR', {
+    return new Intl.NumberFormat('fr-CG', {
         style: 'currency',
-        currency: 'EUR'
+        currency: 'XAF',
+        minimumFractionDigits: 0
     }).format(amount);
 }
