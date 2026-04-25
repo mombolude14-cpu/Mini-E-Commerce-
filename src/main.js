@@ -241,8 +241,13 @@ function setupEventListeners() {
                     return;
                 }
                 closeCart();
-                document.getElementById('checkout-overlay').style.display = 'block';
-                document.getElementById('checkout-modal').style.display = 'block';
+                const overlay = document.getElementById('checkout-overlay');
+                const modal = document.getElementById('checkout-modal');
+                if (overlay && modal) {
+                    overlay.style.display = 'block';
+                    setTimeout(() => overlay.classList.add('active'), 10);
+                    modal.style.display = 'block';
+                }
             } else {
                 showNotification('Fonctionnalité bientôt disponible', 'info');
             }
@@ -251,8 +256,15 @@ function setupEventListeners() {
 
         // Close Checkout Modal
         if (e.target.closest('#close-checkout-btn') || e.target.id === 'checkout-overlay') {
-            document.getElementById('checkout-overlay').style.display = 'none';
-            document.getElementById('checkout-modal').style.display = 'none';
+            const overlay = document.getElementById('checkout-overlay');
+            const modal = document.getElementById('checkout-modal');
+            if (overlay && modal) {
+                overlay.classList.remove('active');
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    modal.style.display = 'none';
+                }, 300);
+            }
             return;
         }
     });
@@ -293,8 +305,15 @@ function setupSearch() {
             orders.push(newOrder);
             localStorage.setItem('abuni_orders', JSON.stringify(orders));
 
-            document.getElementById('checkout-overlay').style.display = 'none';
-            document.getElementById('checkout-modal').style.display = 'none';
+            const overlay = document.getElementById('checkout-overlay');
+            const modal = document.getElementById('checkout-modal');
+            if (overlay && modal) {
+                overlay.classList.remove('active');
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    modal.style.display = 'none';
+                }, 300);
+            }
             cartStore.items.forEach(item => cartStore.removeFromCart(item.id));
             localStorage.removeItem('abuni_items');
             e.target.reset();
